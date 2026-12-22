@@ -13,6 +13,7 @@ new ResizeObserver(() => map.invalidateSize({ pan: false })).observe($('map'));
 
 const KEY = 'replant-garden';
 let step = 'outline', photos = [], pending = null;
+let season = 'june', shade = null, shadeRun = 0;
 
 function store() {
   try { localStorage.setItem(KEY, JSON.stringify({ address, pts, house, closed, step, photos })); }
@@ -38,20 +39,26 @@ function draw() {
   $('undo').disabled = !pts.length;
   $('reset').disabled = !pts.length;
   const photoStep = step === 'photos';
-  ['done', 'undo', 'reset', 'next'].forEach(id => $(id).hidden = photoStep);
-  ['add', 'back', 'save'].forEach(id => $(id).hidden = !photoStep);
+  const sunStep = step === 'sun';
+  ['done', 'undo', 'reset', 'next'].forEach(id => $(id).hidden = step !== 'outline');
+  ['add', 'sun'].forEach(id => $(id).hidden = !photoStep);
+  $('back').hidden = step === 'outline';
+  $('save').hidden = !sunStep;
+  $('seasons').hidden = !sunStep;
+  Object.keys(SEASONS).forEach(s => $(s).setAttribute('aria-pressed', s === season));
   $('thumbs').hidden = !photoStep || !photos.length;
-  $('search').hidden = photoStep;
-  $('title').textContent = photoStep ? 'Add your photos' : 'Draw your garden';
+  $('search').hidden = step !== 'outline';
+  $('title').textContent = sunStep ? 'Sun and shade' : photoStep ? 'Add your photos' : 'Draw your garden';
   $('next').disabled = house === null;
   $('add').disabled = !!pending;
   if (photoStep) drawPhotos();
-  $('hint').textContent = photoStep ? (!pending ? (photos.length ? 'Add another photo, or save your garden.' : 'Add a photo of your garden.') :
+  $('hint').textContent = sunStep ? sunText() : photoStep ? (!pending ? (photos.length ? 'Add another photo, or save your garden.' : 'Add a photo of your garden.') :
       !pending.at ? 'Tap the spot where you stood.' : 'Now tap what you were looking at.') :
     !closed ? 'Zoom in, then tap each corner of your garden.' :
     house === null ? 'Now tap the side of the outline where your house is.' : 'Looks good? Go on to photos.';
   $('result').textContent = closed ? 'About ' + Math.round(area(pts)) + ' m²' +
     (house === null ? '' : ', facing ' + compass(facing(pts, house))) : '';
+  if (sunStep && shade && !shade.error) L.imageOverlay(shade.image, shade.bounds, { opacity: 0.65 }).addTo(layer);
   store();
 }
 
@@ -59,6 +66,26 @@ function draw() {
 function pin(p, n) {
   const arrow = p.bearing === undefined ? '' : '<div class="arrow" style="transform:rotate(' + p.bearing + 'deg)"></div>';
   L.marker(p.at, { interactive: false, icon: L.divIcon({ className: 'pin', iconSize: [28, 28], html: arrow + '<b>' + n + '</b>' }) }).addTo(layer);
+}
+
+// Words under the title in the sun step.
+function sunText() {
+  if (!shade) return 'Working out the sun. This can take a few seconds.';
+  if (shade.error) return shade.error;
+  const p = shade.percent;
+  return 'Yellow: 6+ hours of sun (' + p.sun + '%). Orange: 3–6 hours (' + p.part + '%). Purple: under 3 (' + p.shade + '%).' +
+    (p.covered ? ' Grey: under a roof or tree (' + p.covered + '%).' : '');
+}
+
+async function showSun() {
+  const run = ++shadeRun;
+  shade = null; draw();
+  await new Promise(done => setTimeout(done, 50)); // let the screen update first
+  let result;
+  try { result = await shadeMap(pts, season); }
+  catch (err) { result = { error: 'The height map did not load. Tap a month to try again.' }; }
+  if (run !== shadeRun || step !== 'sun') return;
+  shade = result; draw();
 }
 
 function drawPhotos() {
@@ -108,7 +135,9 @@ $('reset').onclick = () => {
   pts = []; house = null; closed = false; photos = []; draw();
 };
 $('next').onclick = () => { step = 'photos'; draw(); };
-$('back').onclick = () => { step = 'outline'; pending = null; draw(); };
+$('back').onclick = () => { step = step === 'sun' ? 'photos' : 'outline'; pending = null; draw(); };
+$('sun').onclick = () => { step = 'sun'; pending = null; showSun(); };
+Object.keys(SEASONS).forEach(s => $(s).onclick = () => { season = s; showSun(); });
 $('add').onclick = () => $('file').click();
 $('file').onchange = async () => {
   const file = $('file').files[0];
@@ -141,7 +170,7 @@ $('search').onsubmit = async e => {
 // Saves a copy of the garden as a file.
 $('save').onclick = () => {
   const bearing = facing(pts, house);
-  const data = { address, photos, outline: pts, houseSide: house, areaM2: Math.round(area(pts)), facingDegrees: Math.round(bearing), facing: compass(bearing) };
+  const data = { address, photos, sunSeason: season, sunShare: shade && shade.percent, outline: pts, houseSide: house, areaM2: Math.round(area(pts)), facingDegrees: Math.round(bearing), facing: compass(bearing) };
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   a.download = 'my-garden.json';
@@ -156,4 +185,4 @@ try {
     map.fitBounds(pts, { maxZoom: 20 });
   }
 } catch (err) { /* start fresh */ }
-draw();
+if (step === 'sun') showSun(); else draw();
