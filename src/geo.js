@@ -18,5 +18,10 @@ function facing(pts, i) {
   const nx = -dy * s, ny = dx * s; // inward normal
   return (Math.atan2(nx, ny) * 180 / Math.PI + 360) % 360;
 }
+// Compass bearing from one point to another.
+function bearing(from, to) {
+  const q = toXY([from, to]);
+  return (Math.atan2(q[1][0], q[1][1]) * 180 / Math.PI + 360) % 360;
+}
 const compass = d => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(d / 45) % 8];
-if (typeof module !== 'undefined') module.exports = { area, facing, compass };
+if (typeof module !== 'undefined') module.exports = { area, facing, compass, bearing };

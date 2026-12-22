@@ -3,10 +3,11 @@
 A native-first garden design app, piloting in the Netherlands.
 
 ## What works now
-Screen 1: find an address, outline your garden on the aerial photo, mark the house side, save the result.
+1. Find an address, outline your garden on the aerial photo and mark the house side.
+2. Add photos, and mark where you stood and where you looked. They stay on your device.
 
 ## Next
-Photos with viewpoints, then shade.
+Shade.
 
 ## For developers
 - Edit files in `src/`, then run `python3 build.py` to rebuild `index.html`.

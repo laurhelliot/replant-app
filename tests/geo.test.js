@@ -8,3 +8,7 @@ assert.deepStrictEqual([0, 1, 2, 3].map(i => compass(facing(sq, i))), ['north', 
 const rev = [...sq].reverse(); // drawing direction must not matter
 assert.strictEqual(compass(facing(rev, 2)), 'north');
 console.log('geometry ok');
+const { bearing } = require('../src/geo.js');
+assert.strictEqual(Math.round(bearing(sq[0], sq[1])), 90); // due east
+assert.strictEqual(Math.round(bearing(sq[0], sq[3])), 0);  // due north
+console.log('bearing ok');

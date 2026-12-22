@@ -14,13 +14,20 @@ form,.row{{display:flex;gap:8px}} input{{flex:1;min-width:0;font-size:16px;paddi
 button{{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#1d2a20;color:#fff;font-size:15px}}
 button:disabled{{opacity:.35}} .row button{{flex:1}} #map{{flex:1;min-height:260px}}
 #result{{font-weight:600;min-height:20px;margin-bottom:6px}} #hint{{font-size:14px;margin:8px 0 0}}
+[hidden]{{display:none!important}}
+#thumbs{{display:flex;gap:8px;overflow-x:auto;margin-bottom:8px}}
+.thumb{{flex:0 0 auto;padding:4px;border-radius:8px;font-size:12px;display:flex;flex-direction:column;align-items:center}}
+.thumb img{{width:64px;height:48px;object-fit:cover;border-radius:4px}}
+.pin b{{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1d2a20;color:#fff;border-radius:50%;border:2px solid #fff;box-sizing:border-box}}
+.arrow{{position:absolute;inset:0}} .arrow::before{{content:"";position:absolute;left:5px;top:-18px;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:18px solid #ffb000}}
 </style></head><body>
-<header><h1>Draw your garden</h1>
+<header><h1 id="title">Draw your garden</h1>
 <form id="search"><input id="q" aria-label="Address" placeholder="Street, number, town"><button>Find</button></form>
 <p id="hint" role="status"></p></header>
 <div id="map"></div>
-<footer><div id="result"></div><div class="row">
-<button id="done">Close shape</button><button id="undo">Undo</button><button id="reset">Clear</button><button id="save">Save</button>
+<footer><div id="thumbs" hidden></div><div id="result"></div><div class="row">
+<button id="done">Close shape</button><button id="undo">Undo</button><button id="reset">Clear</button><button id="next">Photos →</button>
+<button id="back" hidden>Back</button><button id="add" hidden>Add photo</button><button id="save" hidden>Save</button><input id="file" type="file" accept="image/*" hidden>
 </div></footer>
 <script>{read('vendor/leaflet/leaflet.js')}</script>
 <script>{read('src/geo.js')}</script>
